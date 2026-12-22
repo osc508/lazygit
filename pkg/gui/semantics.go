@@ -638,10 +638,20 @@ func (self *semanticTreeBuilder) menu() *osc508.Element {
 		return menu
 	}
 
-	// Typing goes to the filter while the selection stays in the menu
+	// Once the filter row is there, typing goes to it while the selection stays in
+	// the menu. The focus is then on the filter, or a screen reader would not echo
+	// what the user types. Until then most keys drive the menu.
 	input := self.gui.Views.MenuFilter
 	filter := self.textInput(input, strings.TrimSuffix(cleanRow(self.gui.c.Tr.FilterPrefixMenu), ":"))
-	filter.Role = osc508.RoleSearchbox
+	filter.Role = osc508.RoleCombobox
+	filter.Expanded = osc508.True
+	filter.Controls = []string{menu.Key}
+	if self.gui.State.Contexts.Menu.FilterStarted() && self.isCurrent(view) {
+		if self.focus != menu.Key {
+			filter.ActiveDescendant = self.focus
+		}
+		self.focus = filter.Key
+	}
 	self.on(filter, func(action osc508.Action) error {
 		if !view.Visible {
 			return nil
