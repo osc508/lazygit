@@ -48,6 +48,7 @@ type appStatus struct {
 	message    string
 	statusType string
 	color      gocui.Attribute
+	isError    bool
 	id         int
 	// A status with low priority is shown only while there is no other status
 	lowPriority bool
@@ -105,8 +106,30 @@ func (self *StatusManager) GetStatusString(userConfig *config.UserConfig) (strin
 	self.mutex.Lock()
 	defer self.mutex.Unlock()
 
-	if len(self.statuses) == 0 {
+	topStatus, found := self.topStatusLocked()
+	if !found {
 		return "", gocui.ColorDefault
+	}
+	if topStatus.statusType == "waiting" {
+		return topStatus.message + " " + presentation.Loader(time.Now(), userConfig.Gui.Spinner), topStatus.color
+	}
+	return topStatus.message, topStatus.color
+}
+
+// GetStatusMessage is like GetStatusString, but without the spinner, so that it
+// only changes when there is something new to say. It also returns whether the
+// status is an error.
+func (self *StatusManager) GetStatusMessage() (string, bool) {
+	self.mutex.Lock()
+	defer self.mutex.Unlock()
+
+	topStatus, _ := self.topStatusLocked()
+	return topStatus.message, topStatus.isError
+}
+
+func (self *StatusManager) topStatusLocked() (appStatus, bool) {
+	if len(self.statuses) == 0 {
+		return appStatus{}, false
 	}
 	// A toast disappears after a few seconds, but a waiting status can stay for
 	// much longer. So a toast is shown above any waiting status; if it weren't,
@@ -122,10 +145,7 @@ func (self *StatusManager) GetStatusString(userConfig *config.UserConfig) (strin
 	if !found {
 		topStatus = self.statuses[0]
 	}
-	if topStatus.statusType == "waiting" {
-		return topStatus.message + " " + presentation.Loader(time.Now(), userConfig.Gui.Spinner), topStatus.color
-	}
-	return topStatus.message, topStatus.color
+	return topStatus, true
 }
 
 func (self *StatusManager) HasStatus() bool {
@@ -184,6 +204,7 @@ func (self *StatusManager) addStatus(message string, statusType string, kind typ
 		message:     message,
 		statusType:  statusType,
 		color:       color,
+		isError:     kind == types.ToastKindError,
 		id:          id,
 		lowPriority: lowPriority,
 	}
