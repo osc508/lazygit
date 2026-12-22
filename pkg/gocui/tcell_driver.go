@@ -62,7 +62,8 @@ func (g *Gui) tcellInit(runeReplacements map[rune]string) error {
 	if e != nil {
 		return e
 	}
-	colorSchemeTty := newColorSchemeTty(tty)
+	inputTap := &inputTapTty{Tty: tty}
+	colorSchemeTty := newColorSchemeTty(inputTap)
 
 	s, e := tcell.NewTerminfoScreenFromTty(colorSchemeTty)
 	if e != nil {
@@ -77,6 +78,7 @@ func (g *Gui) tcellInit(runeReplacements map[rune]string) error {
 
 	g.screen = s
 	g.colorSchemeTty = colorSchemeTty
+	g.inputTap = inputTap
 	Screen = s
 	return nil
 }
