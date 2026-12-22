@@ -1116,6 +1116,39 @@ type TranslationSet struct {
 	UseCurrentChanges                        string
 	UseIncomingChanges                       string
 	UseBothChanges                           string
+	Semantics                                Semantics
+}
+
+// Semantics is what the semantic tree says that isn't on screen in words, for
+// screen readers and other programs that read the tree.
+type Semantics struct {
+	Added           string
+	Modified        string
+	Deleted         string
+	Renamed         string
+	Copied          string
+	TypeChanged     string
+	Untracked       string
+	Conflict        string
+	Staged          string
+	PartlyStaged    string
+	Unstaged        string
+	Folder          string
+	InPatch         string
+	PartlyInPatch   string
+	CurrentBranch   string
+	CurrentWorktree string
+	MissingWorktree string
+	CheckedOutIn    string
+	Ahead           string
+	Behind          string
+	UpstreamGone    string
+	Unpushed        string
+	CopiedCommit    string
+	Tags            string
+	MergeCommit     string
+	Keys            string
+	EmptyLine       string
 }
 
 type Bisect struct {
@@ -2569,6 +2602,35 @@ func EnglishTranslationSet() *TranslationSet {
 			DroppingStash:            "Dropping stash %s",
 			PoppingStash:             "Popping stash %s",
 			DeletingBranch:           "Deleting branch '{{.branchName}}' (was {{.hash}})",
+		},
+		Semantics: Semantics{
+			Added:           "added",
+			Modified:        "modified",
+			Deleted:         "deleted",
+			Renamed:         "renamed from {{.path}}",
+			Copied:          "copied",
+			TypeChanged:     "type changed",
+			Untracked:       "untracked",
+			Conflict:        "merge conflict",
+			Staged:          "staged",
+			PartlyStaged:    "partly staged",
+			Unstaged:        "unstaged",
+			Folder:          "folder",
+			InPatch:         "in patch",
+			PartlyInPatch:   "partly in patch",
+			CurrentBranch:   "current branch",
+			CurrentWorktree: "current worktree",
+			MissingWorktree: "missing",
+			CheckedOutIn:    "checked out in worktree {{.name}}",
+			Ahead:           "{{.count}} ahead",
+			Behind:          "{{.count}} behind",
+			UpstreamGone:    "upstream gone",
+			Unpushed:        "unpushed",
+			CopiedCommit:    "copied",
+			Tags:            "tagged {{.tags}}",
+			MergeCommit:     "merge",
+			Keys:            "key {{.key}}",
+			EmptyLine:       "blank",
 		},
 		BreakingChangesTitle: "Breaking Changes",
 		BreakingChangesMessage: `You are updating to a new version of lazygit which contains breaking changes. Please review the notes below and update your configuration if necessary.

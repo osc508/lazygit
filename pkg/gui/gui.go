@@ -63,6 +63,11 @@ type Repo string
 
 // Gui wraps the gocui Gui object which handles rendering and events
 type Gui struct {
+	// Describes what is on screen to the terminal, for screen readers and other
+	// programs that can't go by the cells. nil in tests, or if the terminal can't
+	// be asked about it or the user turned it off.
+	semantics *semantics
+
 	*common.Common
 	g          *gocui.Gui
 	gitVersion *git_commands.GitVersion
@@ -630,6 +635,7 @@ func (gui *Gui) checkForChangedConfigsThatDontAutoReload(oldConfig *config.UserC
 		"Git.AutoFetch",
 		"Git.AutoRefresh",
 		"Git.AutoDetectExternalChanges",
+		"Gui.SemanticTree",
 		"Refresher.RefreshInterval",
 		"Refresher.FetchInterval",
 		"Refresher.ExternalChangeCheckInterval",
@@ -1122,6 +1128,11 @@ func (gui *Gui) Run(startArgs appTypes.StartArgs) error {
 		go utils.Safe(func() { ipc.Serve(requestListener, gui.handleRequest) })
 	}
 
+	if gui.c.UserConfig().Gui.SemanticTree && !Headless() && startArgs.IntegrationTest == nil {
+		gui.semantics = newSemantics(gui)
+		defer gui.semantics.close()
+	}
+
 	gui.c.Log.Info("starting main loop")
 
 	// setting here so we can use it in layout.go
@@ -1189,7 +1200,9 @@ func (gui *Gui) runSubprocessWithSuspenseAndRefresh(subprocess *oscommands.CmdOb
 }
 
 func (gui *Gui) suspend() error {
+	gui.semantics.suspend()
 	if err := gui.g.Suspend(); err != nil {
+		gui.semantics.resume()
 		return err
 	}
 
@@ -1201,6 +1214,7 @@ func (gui *Gui) resume() error {
 	if err := gui.g.Resume(); err != nil {
 		return err
 	}
+	gui.semantics.resume()
 
 	gui.BackgroundRoutineMgr.PauseBackgroundRefreshes(false)
 	return nil

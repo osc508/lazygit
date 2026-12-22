@@ -347,6 +347,11 @@ gui:
   # tree.
   animateExplosion: true
 
+  # If true, describe the interface to terminals that support the Semantic Tree
+  # Protocol (OSC 508), so that screen readers can tell panels, lists and
+  # selections apart. See https://osc508.github.io/spec/
+  semanticTree: true
+
   # Whether to stack UI components on top of each other.
   # One of 'auto' (default) | 'always' | 'never'
   portraitMode: auto
