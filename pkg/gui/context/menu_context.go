@@ -66,6 +66,7 @@ type MenuViewModel struct {
 	keybindingsTakePrecedence bool
 	filterAsYouType           bool
 	filterStarted             bool
+	atItem                    bool
 	onCancel                  func() error
 	closeKeys                 []gocui.Key
 	*FilteredListViewModel[*types.MenuItem]
@@ -171,6 +172,7 @@ func (self *MenuViewModel) FilterAsYouType() bool {
 // Whether the user has started to filter, which is when the filter row appears.
 func (self *MenuViewModel) SetFilterStarted(value bool) {
 	self.filterStarted = value
+	self.atItem = false
 	// As long as there is nothing to type into, printable keys keep driving the
 	// menu, so that the configured navigation keys work like in any other menu.
 	self.c.Views().MenuFilter.KeybindOnEdit = !value
@@ -178,6 +180,17 @@ func (self *MenuViewModel) SetFilterStarted(value bool) {
 
 func (self *MenuViewModel) FilterStarted() bool {
 	return self.filterStarted
+}
+
+// Whether the user has gone to an item since they last typed in the filter or
+// moved its cursor. Screen readers are told that the item has the focus then,
+// although keys still go to the filter.
+func (self *MenuViewModel) SetAtItem(value bool) {
+	self.atItem = value
+}
+
+func (self *MenuViewModel) AtItem() bool {
+	return self.atItem
 }
 
 // TODO: move into presentation package

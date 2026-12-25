@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	osc508 "github.com/osc508/go"
 	"github.com/samber/lo"
@@ -163,4 +164,50 @@ func TestSemanticsPasswordCannotBeRead(t *testing.T) {
 
 	assert.True(t, field.Protected)
 	assert.Equal(t, []osc508.ActionName{osc508.ActionSetValue}, field.Actions)
+}
+
+func TestSemanticsMenuFilter(t *testing.T) {
+	builder := newTestSemanticTreeBuilder(t)
+	gui := builder.gui
+	gui.helpers = helpers.NewStubHelpers()
+	menu := gui.State.Contexts.Menu
+	builder.current = menu
+	menu.SetMenuItems([]*types.MenuItem{{Label: "one"}, {Label: "two"}}, nil)
+	menu.SetFilterAsYouType(true)
+	builder.show(gui.Views.Menu, 2, "one\ntwo")
+	gui.Views.MenuFilter.Visible = true
+
+	focus := func() (string, string) {
+		builder.handlers, builder.keys, builder.focus = map[string]semanticHandler{}, map[string]bool{}, ""
+		filter, found := lo.Find(builder.menu().Children, func(element *osc508.Element) bool {
+			return element.Role == osc508.RoleCombobox
+		})
+		if !found {
+			return builder.focus, ""
+		}
+		if builder.focus == filter.Key {
+			return "filter", filter.ActiveDescendant
+		}
+		return builder.focus, filter.ActiveDescendant
+	}
+
+	// Until the user types, keys drive the menu
+	item, active := focus()
+	assert.NotEqual(t, "filter", item)
+	assert.Empty(t, active)
+
+	menu.SetFilterStarted(true)
+	focused, active := focus()
+	assert.Equal(t, "filter", focused)
+	assert.Equal(t, item, active)
+
+	// The focus follows the user to an item, and back to the filter
+	menu.SetAtItem(true)
+	focused, active = focus()
+	assert.Equal(t, item, focused)
+	assert.Empty(t, active)
+
+	assert.True(t, gui.menuFilterEditor(gui.Views.MenuFilter, gocui.NewKeyName(gocui.KeyArrowLeft)))
+	focused, _ = focus()
+	assert.Equal(t, "filter", focused)
 }

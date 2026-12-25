@@ -640,13 +640,16 @@ func (self *semanticTreeBuilder) menu() *osc508.Element {
 
 	// Once the filter row is there, typing goes to it while the selection stays in
 	// the menu. The focus is then on the filter, or a screen reader would not echo
-	// what the user types. Until then most keys drive the menu.
+	// what the user types. It goes to an item when the user does, until they are
+	// back at the filter, because VoiceOver only leaves an item when the focus
+	// does. Until the row is there most keys drive the menu.
 	input := self.gui.Views.MenuFilter
 	filter := self.textInput(input, strings.TrimSuffix(cleanRow(self.gui.c.Tr.FilterPrefixMenu), ":"))
 	filter.Role = osc508.RoleCombobox
 	filter.Expanded = osc508.True
 	filter.Controls = []string{menu.Key}
-	if self.gui.State.Contexts.Menu.FilterStarted() && self.isCurrent(view) {
+	atItem := self.gui.State.Contexts.Menu.AtItem() && self.focus != menu.Key
+	if self.gui.State.Contexts.Menu.FilterStarted() && self.isCurrent(view) && !atItem {
 		if self.focus != menu.Key {
 			filter.ActiveDescendant = self.focus
 		}
