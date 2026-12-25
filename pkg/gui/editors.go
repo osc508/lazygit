@@ -71,6 +71,7 @@ func (gui *Gui) menuFilterEditor(v *gocui.View, key gocui.Key) bool {
 		// still quits while a menu is open.
 		return false
 	}
+	gui.State.Contexts.Menu.SetAtItem(false)
 
 	v.RenderTextArea()
 
