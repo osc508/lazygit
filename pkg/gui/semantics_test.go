@@ -92,6 +92,34 @@ func TestSemanticsContentViewWithSelection(t *testing.T) {
 	assert.Equal(t, 4, list.Children[2].Size)
 }
 
+func TestSemanticsContentViewLineKeys(t *testing.T) {
+	builder := newTestSemanticTreeBuilder(t)
+	builder.current = builder.gui.State.Contexts.Normal
+	view := builder.gui.Views.Main
+	view.Highlight = true
+	focused := func(content string, cursor int, origin int) string {
+		builder.keys = map[string]bool{}
+		builder.show(view, 3, content)
+		view.SetOriginY(origin)
+		view.SetCursorY(cursor - origin)
+		builder.contentView(view, osc508.RoleDocument)
+		return builder.focus
+	}
+
+	two := focused("+one\n+two\n+three", 1, 0)
+
+	// The next line takes the place of one that's staged or discarded.
+	assert.NotEqual(t, two, focused("+one\n+three", 1, 0))
+	// The same line in another place is still the same.
+	assert.Equal(t, two, focused("+two\n+three", 0, 0))
+
+	// Lines with the same text are told apart, also when one is scrolled away.
+	same := "{\n}\none\n}\ntwo"
+	second := focused(same, 3, 1)
+	assert.NotEqual(t, focused(same, 1, 1), second)
+	assert.Equal(t, second, focused(same, 3, 2))
+}
+
 func TestSemanticsPopupMakesOtherViewsReadOnly(t *testing.T) {
 	builder := newTestSemanticTreeBuilder(t)
 	builder.popupFocused = true

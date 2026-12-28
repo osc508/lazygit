@@ -437,7 +437,12 @@ func (self *semanticTreeBuilder) contentView(view *gocui.View, role osc508.Role)
 
 	start, end := view.SelectedLineRange()
 	height := view.ViewLinesHeight()
-	for i, text := range view.VisibleLines() {
+	visibleLines := view.VisibleLines()
+	var lineKeys []string
+	if selectable {
+		lineKeys = self.lineKeys(element.Key, view.ViewBufferLines(), max(view.OriginY(), 0), len(visibleLines))
+	}
+	for i, text := range visibleLines {
 		lineIndex := view.OriginY() + i
 		text = strings.TrimRight(utils.Decolorise(text), " ")
 		if !selectable {
@@ -453,7 +458,7 @@ func (self *semanticTreeBuilder) contentView(view *gocui.View, role osc508.Role)
 			text = self.gui.c.Tr.Semantics.EmptyLine
 		}
 		line := &osc508.Element{
-			Key:      self.key(fmt.Sprintf("%s:line:%d", element.Key, lineIndex)),
+			Key:      self.key(lineKeys[i]),
 			Role:     osc508.RoleOption,
 			Label:    text,
 			Selected: osc508.StateOf(lineIndex >= start && lineIndex <= end),
@@ -471,6 +476,24 @@ func (self *semanticTreeBuilder) contentView(view *gocui.View, role osc508.Role)
 	}
 
 	return element
+}
+
+// lineKeys returns the keys of the count lines from start on. They're named after
+// their text, and not their number: when a line is staged or discarded the next one
+// takes its number, and with the same key it would pass for the same line. Lines
+// with the same text are counted from the top of the view, whether they're on the
+// screen or not, so that scrolling doesn't change their keys.
+func (self *semanticTreeBuilder) lineKeys(prefix string, lines []string, start int, count int) []string {
+	seen := map[string]int{}
+	keys := make([]string, count)
+	for i := range min(start+count, len(lines)) {
+		text := strings.TrimRight(lines[i], " ")
+		seen[text]++
+		if i >= start {
+			keys[i-start] = fmt.Sprintf("%s:line:%d:%s", prefix, seen[text], text)
+		}
+	}
+	return keys
 }
 
 // textInput is an editable view without anything to do to it.
