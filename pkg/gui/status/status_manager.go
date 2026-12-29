@@ -116,6 +116,16 @@ func (self *StatusManager) GetStatusString(userConfig *config.UserConfig) (strin
 	return topStatus.message, topStatus.color
 }
 
+// HasOnlyLowPriorityStatus returns whether the status that's showing is about
+// work that lazygit does on its own.
+func (self *StatusManager) HasOnlyLowPriorityStatus() bool {
+	self.mutex.Lock()
+	defer self.mutex.Unlock()
+
+	topStatus, found := self.topStatusLocked()
+	return found && topStatus.lowPriority
+}
+
 // GetStatusMessage is like GetStatusString, but without the spinner, so that it
 // only changes when there is something new to say. It also returns whether the
 // status is an error.

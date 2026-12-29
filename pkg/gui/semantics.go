@@ -670,6 +670,11 @@ func (self *semanticTreeBuilder) appStatus() *osc508.Element {
 	}
 	if isError {
 		status.Live = osc508.LiveAssertive
+	} else if self.gui.helpers.AppStatus.HasOnlyLowPriorityStatus() {
+		// It's there to be read, but the user didn't ask for it. The first
+		// automatic fetch starts when the user closes the welcome message, and
+		// announcing it would interrupt the item that they land on.
+		status.Live = osc508.LiveOff
 	}
 	return status
 }

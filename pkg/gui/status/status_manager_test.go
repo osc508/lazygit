@@ -105,6 +105,22 @@ func TestStatusMessageHasNoSpinner(t *testing.T) {
 	assert.True(t, isError)
 }
 
+func TestHasOnlyLowPriorityStatus(t *testing.T) {
+	manager := NewStatusManager()
+	assert.False(t, manager.HasOnlyLowPriorityStatus())
+
+	_ = manager.WithLowPriorityWaitingStatus("Fetching", func() {}, func(*WaitingStatusHandle) error {
+		assert.True(t, manager.HasOnlyLowPriorityStatus())
+
+		pushing := manager.ShowWaitingStatus("Pushing", func() {})
+		assert.False(t, manager.HasOnlyLowPriorityStatus())
+		pushing.Hide()
+		assert.True(t, manager.HasOnlyLowPriorityStatus())
+		return nil
+	})
+	assert.False(t, manager.HasOnlyLowPriorityStatus())
+}
+
 func TestGetStatusMessage(t *testing.T) {
 	manager := NewStatusManager()
 
