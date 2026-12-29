@@ -313,6 +313,7 @@ func (self *semanticTreeBuilder) list(ctx types.IListContext, role osc508.Role) 
 	selected := ctx.GetList().GetSelectedLineIdx()
 	rangeStart, rangeEnd := ctx.GetList().GetSelectionRange()
 
+	var unset osc508.Role
 	for i, text := range view.VisibleLines() {
 		viewLine := view.OriginY() + i
 		index := ctx.ViewIndexToModelIndex(viewLine)
@@ -335,7 +336,7 @@ func (self *semanticTreeBuilder) list(ctx types.IListContext, role osc508.Role) 
 		item.Pos, item.Size = index+1, length
 		item.Bounds = self.lineBounds(view, i)
 		item.Selected = osc508.StateOf(index >= rangeStart && index <= rangeEnd)
-		if item.Role == "" {
+		if item.Role == unset {
 			item.Role = osc508.RoleOption
 		}
 		if isCurrent && index == selected {
@@ -504,7 +505,7 @@ func (self *semanticTreeBuilder) textInput(view *gocui.View, label string) *osc5
 		Role:      osc508.RoleTextbox,
 		Label:     label,
 		Value:     view.TextArea.GetUnwrappedContent(),
-		Protected: view.Mask != "",
+		Secret:    view.Mask != "",
 		Selection: &osc508.Selection{Anchor: cursor, Focus: cursor},
 		Bounds:    self.viewBounds(view),
 	}
@@ -541,7 +542,7 @@ func (self *semanticTreeBuilder) textField(view *gocui.View, label string, chang
 		}
 		return nil
 	}, osc508.ActionSetValue)
-	if !field.Protected {
+	if !field.Secret {
 		field.Actions = append(field.Actions, osc508.ActionSetSelection)
 	}
 	return field

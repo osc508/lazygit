@@ -190,7 +190,7 @@ func TestSemanticsPasswordCannotBeRead(t *testing.T) {
 
 	field := builder.textField(view, "Password", func() {})
 
-	assert.True(t, field.Protected)
+	assert.True(t, field.Secret)
 	assert.Equal(t, []osc508.ActionName{osc508.ActionSetValue}, field.Actions)
 }
 
