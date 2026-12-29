@@ -1149,6 +1149,9 @@ type Semantics struct {
 	MergeCommit     string
 	Keys            string
 	EmptyLine       string
+	ChangeOfOneLine string
+	ChangeOfLines   string
+	MoreLines       string
 }
 
 type Bisect struct {
@@ -2631,6 +2634,9 @@ func EnglishTranslationSet() *TranslationSet {
 			MergeCommit:     "merge",
 			Keys:            "key {{.key}}",
 			EmptyLine:       "blank",
+			ChangeOfOneLine: "change of 1 line",
+			ChangeOfLines:   "change of {{.count}} lines",
+			MoreLines:       "{{.count}} more",
 		},
 		BreakingChangesTitle: "Breaking Changes",
 		BreakingChangesMessage: `You are updating to a new version of lazygit which contains breaking changes. Please review the notes below and update your configuration if necessary.

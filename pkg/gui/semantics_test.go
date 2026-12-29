@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
@@ -90,6 +91,53 @@ func TestSemanticsContentViewWithSelection(t *testing.T) {
 	assert.Equal(t, list.Children[2].Key, builder.focus)
 	assert.Equal(t, 3, list.Children[2].Pos)
 	assert.Equal(t, 4, list.Children[2].Size)
+}
+
+func TestSemanticsContentViewWithSelectedChange(t *testing.T) {
+	builder := newTestSemanticTreeBuilder(t)
+	main := builder.gui.State.Contexts.Normal
+	builder.current = main
+	view := builder.gui.Views.Main
+	view.Highlight = true
+	content := func(content string, origin int, start int, end int) *osc508.Element {
+		builder.handlers, builder.keys, builder.focus = map[string]semanticHandler{}, map[string]bool{}, ""
+		builder.show(view, 4, content)
+		view.SetOriginY(origin)
+		view.SetCursorY(start - origin)
+		view.SetRangeSelectStart(end)
+		return builder.contentView(view, osc508.RoleDocument)
+	}
+
+	// The change is one item, with all its lines
+	main.DiffSelectState().Mode = types.DiffSelectModeHunk
+	list := content(" one\n-two\n+2\n three", 0, 1, 2)
+	assert.Equal(t, []string{" one", "change of 2 lines, -two, +2", " three"}, semanticLabels(list.Children))
+	change := list.Children[1]
+	assert.Equal(t, change.Key, builder.focus)
+	assert.Equal(t, osc508.True, change.Selected)
+	assert.Equal(t, 2, change.Pos)
+	assert.Equal(t, 4, change.Size)
+	assert.Equal(t, &osc508.Bounds{Col: 1, Row: 2, Cols: 19, Rows: 2}, change.Bounds)
+	assert.Contains(t, builder.handlers, change.Key)
+
+	// Its first lines are still read when they're scrolled away
+	list = content(" one\n-two\n+2\n three\n four\n five", 2, 1, 2)
+	assert.Equal(t, change.Label, list.Children[0].Label)
+	assert.Equal(t, change.Key, list.Children[0].Key)
+	assert.Equal(t, &osc508.Bounds{Col: 1, Row: 1, Cols: 19, Rows: 1}, list.Children[0].Bounds)
+
+	// A change of one line still differs from the line on its own
+	content(" one\n+two\n three", 0, 1, 1)
+	oneLineChange := builder.focus
+	main.DiffSelectState().Mode = types.DiffSelectModeLine
+	list = content(" one\n+two\n three", 0, 1, 1)
+	assert.Equal(t, "+two", list.Children[1].Label)
+	assert.NotEqual(t, oneLineChange, builder.focus)
+
+	// Not all of a long change is read
+	main.DiffSelectState().Mode = types.DiffSelectModeHunk
+	list = content(strings.Repeat("+line\n", 13), 0, 0, 12)
+	assert.Equal(t, "change of 13 lines"+strings.Repeat(", +line", 10)+", 3 more", list.Children[0].Label)
 }
 
 func TestSemanticsContentViewLineKeys(t *testing.T) {

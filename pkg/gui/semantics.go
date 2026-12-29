@@ -392,8 +392,13 @@ func (self *semanticTreeBuilder) scroll(ctx types.IListContext, action osc508.Ac
 	return nil
 }
 
+// The most lines of a change that are read out at once. A whole new file is one
+// change, and the user can go through its lines one by one instead.
+const maxLinesOfChange = 10
+
 // contentView is a view of lines that aren't items of a list, such as a diff. If
 // there is a selection in it, it is a list of lines as long as it has the focus.
+// When the user is selecting whole changes, the selected one is a single item.
 func (self *semanticTreeBuilder) contentView(view *gocui.View, role osc508.Role) *osc508.Element {
 	if view == nil || !view.Visible || view.InnerHeight() <= 0 {
 		return nil
@@ -440,11 +445,28 @@ func (self *semanticTreeBuilder) contentView(view *gocui.View, role osc508.Role)
 	height := view.ViewLinesHeight()
 	visibleLines := view.VisibleLines()
 	var lineKeys []string
+	var change *osc508.Element
 	if selectable {
+		change = self.selectedChange(view, element.Key)
 		lineKeys = self.lineKeys(element.Key, view.ViewBufferLines(), max(view.OriginY(), 0), len(visibleLines))
 	}
 	for i, text := range visibleLines {
 		lineIndex := view.OriginY() + i
+		if change != nil && lineIndex >= start && lineIndex <= end {
+			// It takes the place of the first of its lines that's on screen
+			if change.Pos == 0 {
+				change.Pos, change.Size = start+1, height
+				change.Bounds = self.lineBounds(view, i)
+				self.focus = change.Key
+				self.on(change, func(osc508.Action) error {
+					return self.gui.g.ClickViewLine(view, lineIndex)
+				}, osc508.ActionClick)
+				element.Children = append(element.Children, change)
+			} else if change.Bounds != nil {
+				change.Bounds.Rows++
+			}
+			continue
+		}
 		text = strings.TrimRight(utils.Decolorise(text), " ")
 		if !selectable {
 			if strings.TrimSpace(text) != "" {
@@ -477,6 +499,44 @@ func (self *semanticTreeBuilder) contentView(view *gocui.View, role osc508.Role)
 	}
 
 	return element
+}
+
+// selectedChange is the change that's selected in a diff, with the text of all its
+// lines, or nil if the user is selecting lines. As one item it's read out whole,
+// where a screen reader would only read the line with the cursor. It also has
+// another key than that line has on its own, so switching between changes and
+// lines moves the focus, and the user hears which it is now.
+func (self *semanticTreeBuilder) selectedChange(view *gocui.View, prefix string) *osc508.Element {
+	pane, ok := self.current.(types.DiffPaneContext)
+	if !ok || pane.DiffSelectState().Mode != types.DiffSelectModeHunk {
+		return nil
+	}
+	start, end, ok := view.SelectedBufferLineRange()
+	bufferLines := view.BufferLines()
+	if !ok || end >= len(bufferLines) {
+		return nil
+	}
+
+	tr := self.gui.c.Tr.Semantics
+	lines := lo.Map(bufferLines[start:end+1], func(line string, _ int) string {
+		line = strings.TrimRight(utils.Decolorise(line), " ")
+		return lo.Ternary(strings.TrimSpace(line) == "", tr.EmptyLine, line)
+	})
+	count := func(text string, n int) string {
+		return utils.ResolvePlaceholderString(text, map[string]string{"count": strconv.Itoa(n)})
+	}
+	parts := append([]string{lo.Ternary(len(lines) == 1, tr.ChangeOfOneLine, count(tr.ChangeOfLines, len(lines)))}, lines...)
+	if more := len(lines) - maxLinesOfChange; more > 0 {
+		parts = append(parts[:maxLinesOfChange+1], count(tr.MoreLines, more))
+	}
+
+	firstLine, _ := view.SelectedLineRange()
+	return &osc508.Element{
+		Key:      self.key(self.lineKeys(prefix+":change", view.ViewBufferLines(), firstLine, 1)[0] + "\n" + strings.Join(lines, "\n")),
+		Role:     osc508.RoleOption,
+		Label:    joinLabel(parts...),
+		Selected: osc508.True,
+	}
 }
 
 // lineKeys returns the keys of the count lines from start on. They're named after
