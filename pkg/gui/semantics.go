@@ -203,15 +203,26 @@ func (self *semanticTreeBuilder) sideWindow(window string) *osc508.Element {
 		return panel
 	}
 
+	return &osc508.Element{
+		Key:      self.key("window:" + window),
+		Role:     osc508.RoleGroup,
+		Label:    view.Tabs[view.TabIndex],
+		Children: []*osc508.Element{self.tabs(view, window), panel},
+		Bounds:   self.frameBounds(view),
+	}
+}
+
+func (self *semanticTreeBuilder) tabs(view *gocui.View, window string) *osc508.Element {
 	tabs := &osc508.Element{Key: self.key("tabs:" + window), Role: osc508.RoleTabList}
 	x0, y0, _, _ := view.Dimensions()
 	// A title too long for the frame is cut short before its corner
 	columns := view.TabColumns()
 	for i, column := range columns {
-		columns[i][1] = max(min(column[0]+column[1], view.Width()-1)-column[0], 0)
+		columns[i][1] = max(min(column[0]+column[1], view.Width()-2)-column[0], 0)
 	}
+	end := 0
 	if len(columns) > 0 {
-		end := columns[0][0]
+		end = columns[0][0]
 		for _, column := range columns {
 			if column[1] > 0 {
 				end = column[0] + column[1]
@@ -230,6 +241,11 @@ func (self *semanticTreeBuilder) sideWindow(window string) *osc508.Element {
 		}
 		if i < len(columns) && columns[i][1] > 0 {
 			tab.Bounds = self.cells(x0+columns[i][0], y0, columns[i][1], 1)
+		} else {
+			// Not drawn, but it can still be clicked, so it's where the titles are
+			// cut short. That doesn't cover the tabs that are drawn.
+			start := min(end, view.Width()-2)
+			tab.Bounds = self.cells(x0+start, y0, view.Width()-start, 1)
 		}
 		if !self.popupFocused {
 			self.on(tab, func(osc508.Action) error {
@@ -242,13 +258,7 @@ func (self *semanticTreeBuilder) sideWindow(window string) *osc508.Element {
 		tabs.Children = append(tabs.Children, tab)
 	}
 
-	return &osc508.Element{
-		Key:      self.key("window:" + window),
-		Role:     osc508.RoleGroup,
-		Label:    view.Tabs[view.TabIndex],
-		Children: []*osc508.Element{tabs, panel},
-		Bounds:   self.frameBounds(view),
-	}
+	return tabs
 }
 
 // statusPanel says in words what the status panel does with arrows.
@@ -608,8 +618,16 @@ func (self *semanticTreeBuilder) textField(view *gocui.View, label string, chang
 	return field
 }
 
-func (self *semanticTreeBuilder) button(key string, label string, press func() error) *osc508.Element {
-	button := &osc508.Element{Key: self.key(key), Role: osc508.RoleButton, Label: label}
+// button is a button of a popup. It isn't drawn, so it's on the bottom edge of the
+// popup's view, where it doesn't cover any text.
+func (self *semanticTreeBuilder) button(view *gocui.View, key string, label string, press func() error) *osc508.Element {
+	x0, _, _, y1 := view.Dimensions()
+	button := &osc508.Element{
+		Key:    self.key(key),
+		Role:   osc508.RoleButton,
+		Label:  label,
+		Bounds: self.cells(x0, y1, view.Width(), 1),
+	}
 	self.on(button, func(osc508.Action) error { return press() }, osc508.ActionClick)
 	return button
 }
@@ -700,13 +718,13 @@ func (self *semanticTreeBuilder) commitPanel() *osc508.Element {
 	dialog.Children = []*osc508.Element{summaryField, descriptionField}
 	if current := self.current.GetViewName(); current == summary.Name() || current == description.Name() {
 		dialog.Children = append(dialog.Children,
-			self.button("commitPanel:confirm", self.gui.c.Tr.Confirm, func() error {
+			self.button(description, "commitPanel:confirm", self.gui.c.Tr.Confirm, func() error {
 				if !summary.Visible {
 					return nil
 				}
 				return self.gui.helpers.Commits.HandleCommitConfirm()
 			}),
-			self.button("commitPanel:cancel", self.gui.c.Tr.Cancel, func() error {
+			self.button(description, "commitPanel:cancel", self.gui.c.Tr.Cancel, func() error {
 				if summary.Visible {
 					self.gui.helpers.Commits.CloseCommitMessagePanel()
 				}
@@ -825,8 +843,8 @@ func (self *semanticTreeBuilder) confirmAndCancel(view *gocui.View, state *conte
 	}
 
 	return []*osc508.Element{
-		self.button(view.Name()+":confirm", self.gui.c.Tr.Confirm, ifStillOpen(state.OnConfirm)),
-		self.button(view.Name()+":cancel", self.gui.c.Tr.Cancel, ifStillOpen(state.OnClose)),
+		self.button(view, view.Name()+":confirm", self.gui.c.Tr.Confirm, ifStillOpen(state.OnConfirm)),
+		self.button(view, view.Name()+":cancel", self.gui.c.Tr.Cancel, ifStillOpen(state.OnClose)),
 	}
 }
 

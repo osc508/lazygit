@@ -242,6 +242,39 @@ func TestSemanticsPasswordCannotBeRead(t *testing.T) {
 	assert.Equal(t, []osc508.ActionName{osc508.ActionSetValue}, field.Actions)
 }
 
+func TestSemanticsTabsThatDontFit(t *testing.T) {
+	builder := newTestSemanticTreeBuilder(t)
+	gui := builder.gui
+	gui.helpers = helpers.NewStubHelpers()
+	view := gui.Views.Main
+	builder.show(view, 1, "")
+	view.Tabs = []string{"Local branches", "Remotes", "Tags"}
+
+	tabs := builder.tabs(view, "branches")
+
+	// The frame is 21 wide, and the title starts in its third column
+	assert.Equal(t, []*osc508.Bounds{
+		{Col: 2, Row: 0, Cols: 14, Rows: 1},
+		{Col: 16, Row: 0, Cols: 5, Rows: 1},
+		{Col: 16, Row: 0, Cols: 5, Rows: 1},
+	}, lo.Map(tabs.Children, func(tab *osc508.Element, _ int) *osc508.Bounds { return tab.Bounds }))
+}
+
+func TestSemanticsPopupButtonsAreOnTheBottomEdge(t *testing.T) {
+	builder := newTestSemanticTreeBuilder(t)
+	view := builder.gui.Views.Confirmation
+	builder.current = builder.gui.State.Contexts.Confirmation
+	builder.show(view, 3, "Are you sure?")
+
+	dialog := builder.confirmation()
+
+	buttons := lo.Filter(dialog.Children, func(element *osc508.Element, _ int) bool { return element.Role == osc508.RoleButton })
+	assert.Len(t, buttons, 2)
+	for _, button := range buttons {
+		assert.Equal(t, &osc508.Bounds{Col: 0, Row: 4, Cols: 21, Rows: 1}, button.Bounds)
+	}
+}
+
 func TestSemanticsMenuFilter(t *testing.T) {
 	builder := newTestSemanticTreeBuilder(t)
 	gui := builder.gui
