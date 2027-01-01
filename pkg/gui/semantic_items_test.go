@@ -131,4 +131,8 @@ func TestSemanticsMenuItemElement(t *testing.T) {
 	assert.Equal(t, "key d, Disabled: No", element.Description)
 	assert.Equal(t, osc508.True, element.Checked)
 	assert.True(t, element.Disabled)
+	assert.Zero(t, element.HasPopup)
+
+	submenu := menuItemElement(&types.MenuItem{Label: "More", LabelColumns: []string{"More..."}, OpensMenu: true}, 0, "", tr)
+	assert.Equal(t, osc508.PopupMenu, submenu.HasPopup)
 }

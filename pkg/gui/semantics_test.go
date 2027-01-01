@@ -65,6 +65,7 @@ func TestSemanticsContentView(t *testing.T) {
 
 	assert.Equal(t, osc508.RoleDocument, document.Role)
 	assert.Equal(t, "Diff", document.Label)
+	assert.Equal(t, "lines 1 to 3 of 4", document.Description)
 	assert.Equal(t, &osc508.Bounds{Col: 1, Row: 1, Cols: 19, Rows: 3}, document.Bounds)
 	assert.Equal(t, []string{"+one", " three"}, semanticLabels(document.Children))
 	assert.Equal(t, &osc508.Bounds{Col: 1, Row: 3, Cols: 19, Rows: 1}, document.Children[1].Bounds)
@@ -198,6 +199,24 @@ func TestSemanticsList(t *testing.T) {
 	assert.Equal(t, osc508.True, two.Selected)
 	assert.Equal(t, two.Key, builder.focus)
 	assert.Equal(t, []osc508.ActionName{osc508.ActionClick}, two.Actions)
+}
+
+func TestSemanticsPromptWithSuggestions(t *testing.T) {
+	builder := newTestSemanticTreeBuilder(t)
+	builder.current = builder.gui.State.Contexts.Prompt
+	builder.gui.State.SearchState = types.NewSearchState()
+	ctx := builder.gui.State.Contexts.Suggestions
+	ctx.State.Suggestions = []*types.Suggestion{{Label: "one"}, {Label: "two"}}
+	builder.show(builder.gui.Views.Prompt, 1, "")
+	builder.show(ctx.GetView(), 2, "one\ntwo")
+
+	dialog := builder.prompt()
+
+	field, list := dialog.Children[0], dialog.Children[1]
+	assert.Equal(t, osc508.RoleCombobox, field.Role)
+	assert.Equal(t, osc508.True, field.Expanded)
+	assert.Equal(t, []string{list.Key}, field.Controls)
+	assert.Equal(t, field.Key, builder.focus)
 }
 
 func TestSemanticsTextField(t *testing.T) {

@@ -328,6 +328,9 @@ func menuItemElement(item *types.MenuItem, index int, tooltip string, tr *i18n.T
 	if label == "" {
 		element.Key = strconv.Itoa(index)
 	}
+	if item.OpensMenu {
+		element.HasPopup = osc508.PopupMenu
+	}
 	switch item.Widget {
 	case types.MenuWidgetNone:
 	case types.MenuWidgetRadioButtonSelected, types.MenuWidgetRadioButtonUnselected:

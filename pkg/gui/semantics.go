@@ -453,6 +453,15 @@ func (self *semanticTreeBuilder) contentView(view *gocui.View, role osc508.Role)
 
 	start, end := view.SelectedLineRange()
 	height := view.ViewLinesHeight()
+	if last := min(view.OriginY()+view.InnerHeight(), height); !selectable && height > view.InnerHeight() {
+		// Lines that are a list say where they are themselves
+		position := utils.ResolvePlaceholderString(self.gui.c.Tr.Semantics.VisibleLines, map[string]string{
+			"first": strconv.Itoa(view.OriginY() + 1),
+			"last":  strconv.Itoa(last),
+			"total": strconv.Itoa(height),
+		})
+		element.Description = joinLabel(view.Subtitle, position)
+	}
 	visibleLines := view.VisibleLines()
 	var lineKeys []string
 	var change *osc508.Element
@@ -785,11 +794,17 @@ func (self *semanticTreeBuilder) prompt() *osc508.Element {
 	}
 
 	dialog := &osc508.Element{Key: self.key("promptPanel"), Role: osc508.RoleDialog, Label: viewTitle(view), Bounds: self.frameBounds(view)}
-	dialog.Children = append(dialog.Children, self.textField(view, viewTitle(view), func() {
+	field := self.textField(view, viewTitle(view), func() {
 		self.gui.onPromptContentChanged(view)
-	}))
+	})
+	dialog.Children = append(dialog.Children, field)
 	if self.gui.Views.Suggestions.Visible {
-		dialog.Children = append(dialog.Children, self.list(self.gui.State.Contexts.Suggestions, osc508.RoleListbox))
+		suggestions := self.list(self.gui.State.Contexts.Suggestions, osc508.RoleListbox)
+		dialog.Children = append(dialog.Children, suggestions)
+		// Enter takes the text and not a suggestion, so none of them is current
+		// until the user goes to the list
+		field.Role = osc508.RoleCombobox
+		field.ConnectList(suggestions, "", false)
 	}
 	state := &self.gui.State.Contexts.Prompt.State
 	dialog.Children = append(dialog.Children, self.confirmAndCancel(view, state)...)

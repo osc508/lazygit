@@ -1152,6 +1152,7 @@ type Semantics struct {
 	ChangeOfOneLine string
 	ChangeOfLines   string
 	MoreLines       string
+	VisibleLines    string
 }
 
 type Bisect struct {
@@ -2637,6 +2638,7 @@ func EnglishTranslationSet() *TranslationSet {
 			ChangeOfOneLine: "change of 1 line",
 			ChangeOfLines:   "change of {{.count}} lines",
 			MoreLines:       "{{.count}} more",
+			VisibleLines:    "lines {{.first}} to {{.last}} of {{.total}}",
 		},
 		BreakingChangesTitle: "Breaking Changes",
 		BreakingChangesMessage: `You are updating to a new version of lazygit which contains breaking changes. Please review the notes below and update your configuration if necessary.
