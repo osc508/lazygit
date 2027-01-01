@@ -95,7 +95,7 @@ func (self *semanticTreeBuilder) itemsOf(ctx types.IListContext) semanticItems {
 		})
 	case interface{ GetItems() []*types.Suggestion }:
 		return itemElements(ctx.GetItems(), func(suggestion *types.Suggestion) *osc508.Element {
-			return &osc508.Element{Key: suggestion.ID(), Label: cleanRow(suggestion.Label)}
+			return &osc508.Element{Key: suggestion.ID(), Label: osc508.OneLine(suggestion.Label)}
 		})
 	case *context.MenuContext:
 		items := ctx.GetItems()
@@ -312,7 +312,7 @@ func branchElement(branch *models.Branch, operation types.ItemOperation, worktre
 }
 
 func menuItemElement(item *types.MenuItem, index int, tooltip string, tr *i18n.TranslationSet) *osc508.Element {
-	label := cleanRow(strings.Join(item.LabelColumns, " "))
+	label := osc508.OneLine(strings.Join(item.LabelColumns, " "))
 	key := ""
 	if len(item.Keys) > 0 {
 		key = utils.ResolvePlaceholderString(tr.Semantics.Keys, map[string]string{"key": config.LabelForKey(item.Keys[0])})
@@ -322,7 +322,7 @@ func menuItemElement(item *types.MenuItem, index int, tooltip string, tr *i18n.T
 		Key:         label,
 		Role:        osc508.RoleMenuItem,
 		Label:       label,
-		Description: joinLabel(key, cleanRow(tooltip)),
+		Description: joinLabel(key, osc508.OneLine(tooltip)),
 		Disabled:    item.DisabledReason != nil,
 	}
 	if label == "" {

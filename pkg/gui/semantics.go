@@ -329,7 +329,7 @@ func (self *semanticTreeBuilder) list(ctx types.IListContext, role osc508.Role) 
 		index := ctx.ViewIndexToModelIndex(viewLine)
 		if index >= length || ctx.ModelIndexToViewIndex(index) != viewLine {
 			// A section header, or a line of a menu's prompt
-			if text := strings.TrimLeft(cleanRow(text), "─ "); text != "" {
+			if text := osc508.OneLine(text); text != "" {
 				header := self.text(fmt.Sprintf("%s:header:%s", list.Key, text), text)
 				header.Bounds = self.lineBounds(view, i)
 				list.Children = append(list.Children, header)
@@ -339,7 +339,7 @@ func (self *semanticTreeBuilder) list(ctx types.IListContext, role osc508.Role) 
 
 		item := items.element(index)
 		if item.Label == "" {
-			item.Label = cleanRow(text)
+			item.Label = osc508.OneLine(text)
 		}
 		itemKey := item.Key
 		item.Key = self.key(list.Key + ":" + itemKey)
@@ -576,7 +576,7 @@ func (self *semanticTreeBuilder) textInput(view *gocui.View, label string) *osc5
 		Label:     label,
 		Value:     view.TextArea.GetUnwrappedContent(),
 		Secret:    view.Mask != "",
-		Selection: &osc508.Selection{Anchor: cursor, Focus: cursor},
+		Selection: osc508.Caret(cursor),
 		Bounds:    self.viewBounds(view),
 	}
 	if self.isCurrent(view) {
@@ -638,13 +638,13 @@ func (self *semanticTreeBuilder) searchPrompt() *osc508.Element {
 		return nil
 	}
 
-	label := cleanRow(self.gui.Views.SearchPrefix.Buffer())
+	label := osc508.OneLine(self.gui.Views.SearchPrefix.Buffer())
 	if !self.isCurrent(view) {
 		// The prompt's place is now taken by what was found, if anything
 		if self.gui.State.SearchState.Context == nil {
 			return nil
 		}
-		text := strings.TrimSpace(label + " " + cleanRow(view.Buffer()))
+		text := strings.TrimSpace(label + " " + osc508.OneLine(view.Buffer()))
 		return &osc508.Element{Key: self.key("searchStatus"), Role: osc508.RoleStatus, Label: text, Bounds: self.viewBounds(view)}
 	}
 
@@ -663,14 +663,14 @@ func (self *semanticTreeBuilder) modeInformation() *osc508.Element {
 	return &osc508.Element{
 		Key:    self.key("mode"),
 		Role:   osc508.RoleStatus,
-		Label:  cleanRow(self.gui.Views.Information.Buffer()),
+		Label:  osc508.OneLine(self.gui.Views.Information.Buffer()),
 		Bounds: self.viewBounds(self.gui.Views.Information),
 	}
 }
 
 func (self *semanticTreeBuilder) keybindingHints() *osc508.Element {
 	view := self.gui.Views.Options
-	text := cleanRow(view.Buffer())
+	text := osc508.OneLine(view.Buffer())
 	if !view.Visible || text == "" {
 		return nil
 	}
@@ -751,16 +751,12 @@ func (self *semanticTreeBuilder) menu() *osc508.Element {
 	// back at the filter, because VoiceOver only leaves an item when the focus
 	// does. Until the row is there most keys drive the menu.
 	input := self.gui.Views.MenuFilter
-	filter := self.textInput(input, strings.TrimSuffix(cleanRow(self.gui.c.Tr.FilterPrefixMenu), ":"))
+	filter := self.textInput(input, strings.TrimSuffix(osc508.OneLine(self.gui.c.Tr.FilterPrefixMenu), ":"))
 	filter.Role = osc508.RoleCombobox
-	filter.Expanded = osc508.True
-	filter.Controls = []string{menu.Key}
-	atItem := self.gui.State.Contexts.Menu.AtItem() && self.focus != menu.Key
-	if self.gui.State.Contexts.Menu.FilterStarted() && self.isCurrent(view) && !atItem {
-		if self.focus != menu.Key {
-			filter.ActiveDescendant = self.focus
-		}
-		self.focus = filter.Key
+	if self.gui.State.Contexts.Menu.FilterStarted() && self.isCurrent(view) {
+		self.focus = filter.ConnectList(menu, self.focus, self.gui.State.Contexts.Menu.AtItem())
+	} else {
+		filter.ConnectList(menu, "", false)
 	}
 	self.on(filter, func(action osc508.Action) error {
 		if !view.Visible {
@@ -807,7 +803,7 @@ func (self *semanticTreeBuilder) confirmation() *osc508.Element {
 	}
 
 	// The whole message, even if it doesn't fit on screen
-	message := self.text("confirmation:message", strings.Join(strings.Fields(utils.Decolorise(view.Buffer())), " "))
+	message := self.text("confirmation:message", osc508.OneLine(view.Buffer()))
 	message.Bounds = self.viewBounds(view)
 	if self.isCurrent(view) {
 		self.focus = message.Key
@@ -852,13 +848,7 @@ func viewTitle(view *gocui.View) string {
 	if view.Title == "" && view.TabIndex < len(view.Tabs) {
 		return view.Tabs[view.TabIndex]
 	}
-	return cleanRow(view.Title)
-}
-
-// cleanRow is a line of a view as plain text, with single spaces in place of the
-// ones that align its columns.
-func cleanRow(text string) string {
-	return strings.Join(strings.Fields(utils.Decolorise(text)), " ")
+	return osc508.OneLine(view.Title)
 }
 
 // cells is the part of the screen from column x and row y, w columns wide and h
