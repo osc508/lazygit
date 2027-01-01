@@ -210,6 +210,8 @@ type GuiConfig struct {
 	Border string `yaml:"border" jsonschema:"enum=single,enum=double,enum=rounded,enum=hidden,enum=bold"`
 	// If true, show a seriously epic explosion animation when nuking the working tree.
 	AnimateExplosion bool `yaml:"animateExplosion"`
+	// If true, describe the interface to terminals that support the Semantic Tree Protocol (OSC 508), so that screen readers can tell panels, lists and selections apart. See https://osc508.github.io/spec/
+	SemanticTree bool `yaml:"semanticTree"`
 	// Whether to stack UI components on top of each other.
 	// One of 'auto' (default) | 'always' | 'never'
 	PortraitMode string `yaml:"portraitMode"`
@@ -952,6 +954,7 @@ func GetDefaultConfigForPlatform(platform string) *UserConfig {
 			ScreenMode:                          "normal",
 			Border:                              "rounded",
 			AnimateExplosion:                    true,
+			SemanticTree:                        true,
 			PortraitMode:                        "auto",
 			PortraitModeAutoMaxWidth:            84,
 			PortraitModeAutoMinHeight:           46,

@@ -140,6 +140,18 @@ func (self *AppStatusHelper) GetStatusString() string {
 	return appStatus
 }
 
+// GetStatusMessage returns the status without the spinner, and whether it is an
+// error.
+func (self *AppStatusHelper) GetStatusMessage() (string, bool) {
+	return self.statusMgr().GetStatusMessage()
+}
+
+// HasOnlyLowPriorityStatus returns whether the status is about work that lazygit
+// does on its own, such as an automatic fetch.
+func (self *AppStatusHelper) HasOnlyLowPriorityStatus() bool {
+	return self.statusMgr().HasOnlyLowPriorityStatus()
+}
+
 // renderAppStatus ensures the render loop that keeps the app-status view up to
 // date is running. There is one loop for the whole status stack, no matter how
 // many statuses are showing: it draws whatever the top status currently is,

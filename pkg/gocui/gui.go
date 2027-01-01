@@ -269,6 +269,13 @@ type Gui struct {
 	colorScheme        DetectedColorScheme
 	colorSchemeHandler func(DetectedColorScheme) error
 
+	// inputTap is nil when running headless.
+	inputTap *inputTapTty
+
+	// OnDrawn, if set, is called on the UI thread after each time the screen has
+	// been drawn.
+	OnDrawn func()
+
 	// blockInputCount, when greater than zero, withholds keyboard input from
 	// the handlers: key and paste events are buffered into bufferedInputEvents
 	// and replayed once the count drops back to zero, while mouse clicks and
@@ -1718,6 +1725,7 @@ func (g *Gui) flush() error {
 	}
 
 	Screen.Show()
+	g.drawn()
 	return nil
 }
 
@@ -1736,6 +1744,13 @@ func (g *Gui) flushContentOnly(views []*View) {
 	}
 
 	Screen.Show()
+	g.drawn()
+}
+
+func (g *Gui) drawn() {
+	if g.OnDrawn != nil {
+		g.OnDrawn()
+	}
 }
 
 func viewsToRedrawContentOnly(views []*View) []*View {

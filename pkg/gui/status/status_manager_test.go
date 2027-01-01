@@ -85,3 +85,56 @@ func TestStatusStringShowsToastAboveLowPriorityWaitingStatus(t *testing.T) {
 		return nil
 	})
 }
+
+func TestStatusMessageHasNoSpinner(t *testing.T) {
+	statusManager := NewStatusManager()
+	message, isError := statusManager.GetStatusMessage()
+	assert.Empty(t, message)
+	assert.False(t, isError)
+
+	_ = statusManager.WithWaitingStatus("Fetching", func() {}, func(*WaitingStatusHandle) error {
+		message, isError := statusManager.GetStatusMessage()
+		assert.Equal(t, "Fetching", message)
+		assert.False(t, isError)
+		return nil
+	})
+
+	statusManager.AddToastStatus("toast", types.ToastKindError)
+	message, isError = statusManager.GetStatusMessage()
+	assert.Equal(t, "toast", message)
+	assert.True(t, isError)
+}
+
+func TestHasOnlyLowPriorityStatus(t *testing.T) {
+	manager := NewStatusManager()
+	assert.False(t, manager.HasOnlyLowPriorityStatus())
+
+	_ = manager.WithLowPriorityWaitingStatus("Fetching", func() {}, func(*WaitingStatusHandle) error {
+		assert.True(t, manager.HasOnlyLowPriorityStatus())
+
+		pushing := manager.ShowWaitingStatus("Pushing", func() {})
+		assert.False(t, manager.HasOnlyLowPriorityStatus())
+		pushing.Hide()
+		assert.True(t, manager.HasOnlyLowPriorityStatus())
+		return nil
+	})
+	assert.False(t, manager.HasOnlyLowPriorityStatus())
+}
+
+func TestGetStatusMessage(t *testing.T) {
+	manager := NewStatusManager()
+
+	message, isError := manager.GetStatusMessage()
+	assert.Equal(t, "", message)
+	assert.False(t, isError)
+
+	manager.ShowWaitingStatus("Fetching", func() {})
+	message, isError = manager.GetStatusMessage()
+	assert.Equal(t, "Fetching", message)
+	assert.False(t, isError)
+
+	manager.AddToastStatus("Failed", types.ToastKindError)
+	message, isError = manager.GetStatusMessage()
+	assert.Equal(t, "Failed", message)
+	assert.True(t, isError)
+}

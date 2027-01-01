@@ -1,0 +1,6 @@
+// The OSC 508 library is an ordinary dependency, not vendored. Go refuses to
+// build with a vendor directory that lacks a dependency, and in a workspace it
+// ignores the vendor directory, which is left as it is upstream.
+go 1.27.0
+
+use .

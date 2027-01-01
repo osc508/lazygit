@@ -103,6 +103,18 @@ func afterScrollingSideways(context types.Context) {
 	context.GetViewTrait().ClampOriginXToContent()
 }
 
+// A context that lets the user type while they move through its list keeps track
+// of which of the two they did last.
+type contextThatIsAtItem interface {
+	SetAtItem(bool)
+}
+
+func (self *ListController) goToItem() {
+	if context, ok := self.context.(contextThatIsAtItem); ok {
+		context.SetAtItem(true)
+	}
+}
+
 func (self *ListController) handleLineChange(change int) error {
 	return self.handleLineChangeAux(
 		self.context.GetList().MoveSelectedLine, change,
@@ -116,6 +128,7 @@ func (self *ListController) HandleRangeSelectChange(change int) error {
 }
 
 func (self *ListController) handleLineChangeAux(f func(int), change int) error {
+	self.goToItem()
 	list := self.context.GetList()
 
 	rangeBefore := list.IsSelectingRange()
@@ -169,6 +182,7 @@ func (self *ListController) HandleNextPage() error {
 }
 
 func (self *ListController) handlePageChange(delta int) error {
+	self.goToItem()
 	list := self.context.GetList()
 	view := self.context.GetViewTrait()
 
@@ -266,6 +280,7 @@ func (self *ListController) HandleClick(opts gocui.ViewMouseBindingOpts) error {
 	}
 
 	self.context.GetList().SetSelection(newSelectedLineIdx)
+	self.goToItem()
 
 	if opts.IsDoubleClick && alreadyFocused && self.context.GetOnDoubleClick() != nil {
 		return self.context.GetOnDoubleClick()()
